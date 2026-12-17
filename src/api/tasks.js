@@ -6,6 +6,8 @@ export const listTasks = (notebookId, params = {}) => {
   if (params.parentTaskId) query.set('parentTaskId', params.parentTaskId)
   if (params.assignedTo) query.set('assignedTo', params.assignedTo)
   if (params.tags?.length) params.tags.forEach((t) => query.append('tags', t))
+  if (params.recurrentTaskId) query.set('recurrentTaskId', params.recurrentTaskId)
+  if (params.excludeRecurrent) query.set('excludeRecurrent', params.excludeRecurrent)
   const qs = query.toString()
   return get(`/api/v1/notebooks/${notebookId}/tasks${qs ? `?${qs}` : ''}`)
 }

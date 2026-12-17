@@ -1,11 +1,11 @@
 import React from 'react'
-import { Paperclip, CircleUser } from 'lucide-react'
+import { Paperclip, CircleUser, Repeat } from 'lucide-react'
 import TagChip from '../notebooks/TagChip'
 import CheckBox from '../CheckBox/CheckBox'
 import { navigate } from '../../utils/f7navigate'
 import styles from './TaskCard.module.css'
 
-export default function TaskCard({ task, tags = [], members = [], onToggleComplete, depth = 0, className, exiting, entering, notebookId, color }) {
+export default function TaskCard({ task, tags = [], members = [], onToggleComplete, depth = 0, className, exiting, entering, notebookId, color, scheduleLabel }) {
   const { id, title, isCompleted, attachments = [], assignedTo, tags: taskTagIds = [], parentTaskId } = task
   const pending = task._pending === true
 
@@ -50,6 +50,12 @@ export default function TaskCard({ task, tags = [], members = [], onToggleComple
           {title}
         </p>
         <div className={styles.meta}>
+          {scheduleLabel && (
+            <span className={styles.recurringBadge}>
+              <Repeat size={12} />
+              {scheduleLabel}
+            </span>
+          )}
           {resolvedTags.length > 0 && (
             <div className={styles.tags}>
               {resolvedTags.map((tag) => (

@@ -35,6 +35,16 @@
   flex-wrap: wrap;
 }
 
+.recurringBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--f7-theme-color);
+  opacity: 0.85;
+}
+
 .tags {
   display: flex;
   gap: 4px;

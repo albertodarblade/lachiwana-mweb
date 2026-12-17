@@ -1,0 +1,83 @@
+.list {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px) + 96px);
+}
+
+.fixedFab {
+  position: fixed !important;
+  z-index: 1500;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px 8px;
+}
+
+.sectionHeaderClickable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sectionChevron {
+  color: var(--f7-list-item-subtitle-text-color);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.sectionTitle {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--f7-list-item-subtitle-text-color);
+}
+
+.sectionCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--f7-list-item-subtitle-text-color);
+  opacity: 0.5;
+}
+
+.centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 60px;
+  text-align: center;
+}
+
+.errorText {
+  opacity: 0.6;
+  text-align: center;
+  margin: 0;
+}
+
+.retryLink {
+  color: var(--f7-theme-color);
+  cursor: pointer;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 24px;
+  opacity: 0.5;
+}
+
+.emptyIcon {
+  color: var(--f7-theme-color);
+  opacity: 0.8;
+}
+
+.emptyText {
+  margin: 12px 0 0;
+  font-size: 15px;
+}

@@ -1,33 +1,64 @@
-import React, { useState, useMemo, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import {
   Page, Navbar, NavLeft, NavTitle,
   Block, Preloader, Fab, Icon,
 } from 'framework7-react'
-import { CheckSquare, ChevronDown, ChevronRight } from 'lucide-react'
+import { CheckSquare, ChevronDown, ChevronRight, Repeat } from 'lucide-react'
 import { LUCIDE_ICONS } from '../components/IconSelector/lucideIcons'
 import { useNotebook } from '../hooks/useNotebook'
 import { useTasks } from '../hooks/useTasks'
 import { useUpdateTask } from '../hooks/useUpdateTask'
 import { useUsers } from '../hooks/useUsers'
+import { useRecurrentOccurrences } from '../hooks/useRecurrentOccurrences'
+import { useCompleteRecurrentOccurrence } from '../hooks/useCompleteRecurrentOccurrence'
+import { useUncompleteRecurrentOccurrence } from '../hooks/useUncompleteRecurrentOccurrence'
 import TaskCard from '../components/tasks/TaskCard'
 import TaskEmptyState from '../components/tasks/TaskEmptyState'
 import TaskFormSheet from '../components/tasks/TaskFormSheet'
+import RecurrentTasksTab from '../components/tasks/RecurrentTasksTab'
+import NavigationBar from '../components/lab/NavigationBar/NavigationBar'
 import { navigate, navigateBack } from '../utils/f7navigate'
 import styles from './NotebookTasksPage.module.css'
 
 const lucideMap = Object.fromEntries(LUCIDE_ICONS.map(({ name, Icon }) => [name, Icon]))
 
-export default function NotebookTasksPage({ f7route }) {
+const NAV_ITEMS = [
+  { id: 'tasks', label: 'Tareas', icon: <CheckSquare size={24} /> },
+  { id: 'recurrent', label: 'Recurrentes', icon: <Repeat size={24} /> },
+]
+
+const RECURRENT_TAB_QUERY = 'recurrent-tasks'
+
+function tabFromQuery(query) {
+  return query?.activeTab === RECURRENT_TAB_QUERY ? 'recurrent' : 'tasks'
+}
+
+export default function NotebookTasksPage({ f7route, f7router }) {
   const id = f7route?.params?.id
+  const queryTab = f7route?.query?.activeTab
+  const [activeTab, setActiveTab] = useState(() => tabFromQuery({ activeTab: queryTab }))
   const { data: notebook, isLoading, isPending, isError, fetchStatus } = useNotebook(id)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
 
-  const { data: allTasks = [], isLoading: tasksLoading, fetchStatus: tasksFetchStatus } = useTasks(id)
+  const { data: allTasks = [], isLoading: tasksLoading, fetchStatus: tasksFetchStatus } = useTasks(id, { excludeRecurrent: true })
+  const {
+    data: occurrences = [],
+    isLoading: occurrencesLoading,
+    fetchStatus: occurrencesFetchStatus,
+  } = useRecurrentOccurrences(id)
   const { mutate: updateTask } = useUpdateTask(id)
+  const { mutate: completeOccurrence } = useCompleteRecurrentOccurrence(id)
+  const { mutate: uncompleteOccurrence } = useUncompleteRecurrentOccurrence(id)
 
   const [transitions, setTransitions] = useState({})
   const timersRef = useRef({})
   const [completedOpen, setCompletedOpen] = useState(false)
+  const pendingOccurrencesRef = useRef(new Set())
+  const [pendingOccurrenceIds, setPendingOccurrenceIds] = useState([])
+
+  useEffect(() => {
+    setActiveTab(tabFromQuery({ activeTab: queryTab }))
+  }, [queryTab])
 
   const handleToggleComplete = useCallback((taskId, nextCompleted) => {
     const task = allTasks.find((t) => t.id === taskId)
@@ -90,6 +121,22 @@ export default function NotebookTasksPage({ f7route }) {
     return { rootTasks: root, completedTasks: completed, childrenMap: map }
   }, [allTasks])
 
+  const { pendingOccurrences, completedOccurrences } = useMemo(() => {
+    const pending = []
+    const completed = []
+    occurrences.forEach((occurrence) => {
+      if (occurrence.completed) completed.push(occurrence)
+      else pending.push(occurrence)
+    })
+    pending.sort(
+      (a, b) =>
+        new Date(a.scheduledFor) - new Date(b.scheduledFor) ||
+        (a.title ?? '').localeCompare(b.title ?? ''),
+    )
+    completed.sort((a, b) => new Date(b.scheduledFor) - new Date(a.scheduledFor))
+    return { pendingOccurrences: pending, completedOccurrences: completed }
+  }, [occurrences])
+
   function getDescendantIds(parentId) {
     const ids = []
     const queue = [parentId]
@@ -144,7 +191,57 @@ export default function NotebookTasksPage({ f7route }) {
   }
 
   const navbarColor = notebook.color ?? 'var(--f7-theme-color)'
-  const isEmpty = allTasks.length === 0
+  const activeCount = rootTasks.length + pendingOccurrences.length
+  const completedCount = completedTasks.length + completedOccurrences.length
+  const isEmpty = activeCount === 0 && completedCount === 0
+  const occurrencesAreLoading = occurrencesLoading && occurrencesFetchStatus !== 'paused'
+  const isListLoading = (tasksLoading && tasksFetchStatus !== 'paused') || occurrencesAreLoading
+
+  function handleToggleOccurrence(occurrence, nextCompleted) {
+    const key = `${occurrence.recurrentTaskId}:${occurrence.occurrenceDate}`
+    if (pendingOccurrencesRef.current.has(key)) return
+
+    pendingOccurrencesRef.current.add(key)
+    setPendingOccurrenceIds((prev) => [...prev, key])
+
+    const variables = {
+      recurrentTaskId: occurrence.recurrentTaskId,
+      occurrenceDate: occurrence.occurrenceDate,
+    }
+    const toggle = nextCompleted ? completeOccurrence : uncompleteOccurrence
+    toggle(variables, {
+      onSettled: () => {
+        pendingOccurrencesRef.current.delete(key)
+        setPendingOccurrenceIds((prev) => prev.filter((id) => id !== key))
+      },
+    })
+  }
+
+  function renderOccurrenceCard(occurrence) {
+    const key = `${occurrence.recurrentTaskId}:${occurrence.occurrenceDate}`
+    const task = {
+      id: occurrence.taskId ?? `recurrence-${occurrence.recurrentTaskId}`,
+      title: occurrence.title,
+      isCompleted: occurrence.completed,
+      tags: occurrence.tags ?? [],
+      assignedTo: occurrence.assignedTo,
+      attachments: [],
+      _pending: pendingOccurrenceIds.includes(key),
+    }
+
+    return (
+      <TaskCard
+        key={key}
+        task={task}
+        tags={notebookTags}
+        members={members}
+        onToggleComplete={(_taskId, nextCompleted) => handleToggleOccurrence(occurrence, nextCompleted)}
+        notebookId={occurrence.completed && occurrence.taskId ? id : null}
+        scheduleLabel={occurrence.time}
+        color={navbarColor}
+      />
+    )
+  }
 
   function renderTaskGroup(tasks, depth = 0) {
     return tasks.map((task) => (
@@ -187,72 +284,109 @@ export default function NotebookTasksPage({ f7route }) {
         </NavTitle>
       </Navbar>
 
-      {tasksLoading && tasksFetchStatus !== 'paused' && (
-        <Block className={styles.loadingBlock}>
-          <Preloader size={44} />
-        </Block>
-      )}
-
-      {!tasksLoading && isEmpty && <TaskEmptyState />}
-
-      {!tasksLoading && !isEmpty && (
-        <div className={styles.list}>
-          {rootTasks.length > 0 && (
-            <>
-              <div className={styles.sectionHeader}>
-                <span className={styles.sectionTitle}>Tareas</span>
-                <span className={styles.sectionCount}>{rootTasks.length}</span>
-              </div>
-              {renderTaskGroup(rootTasks)}
-            </>
+      {activeTab === 'tasks' && (
+        <>
+          {isListLoading && (
+            <Block className={styles.loadingBlock}>
+              <Preloader size={44} />
+            </Block>
           )}
 
-          {completedTasks.length > 0 && (
-            <>
-              <div
-                className={`${styles.sectionHeader} ${styles.sectionHeaderClickable}`}
-                onClick={() => setCompletedOpen((v) => !v)}
-                data-testid="completed-tasks-toggle"
-              >
-                {completedOpen ? (
-                  <ChevronDown size={16} className={styles.sectionChevron} />
-                ) : (
-                  <ChevronRight size={16} className={styles.sectionChevron} />
-                )}
-                <span className={styles.sectionTitle}>Tareas completadas</span>
-                <span className={styles.sectionCount}>{completedTasks.length}</span>
-              </div>
-              {completedOpen && renderTaskGroup(completedTasks)}
-            </>
+          {!isListLoading && isEmpty && <TaskEmptyState />}
+
+          {!isListLoading && !isEmpty && (
+            <div className={styles.list}>
+              {activeCount > 0 && (
+                <>
+                  <div className={styles.sectionHeader}>
+                    <span className={styles.sectionTitle}>Tareas</span>
+                    <span className={styles.sectionCount}>{activeCount}</span>
+                  </div>
+                  {pendingOccurrences.map(renderOccurrenceCard)}
+                  {renderTaskGroup(rootTasks)}
+                </>
+              )}
+
+              {completedCount > 0 && (
+                <>
+                  <div
+                    className={`${styles.sectionHeader} ${styles.sectionHeaderClickable}`}
+                    onClick={() => setCompletedOpen((v) => !v)}
+                    data-testid="completed-tasks-toggle"
+                  >
+                    {completedOpen ? (
+                      <ChevronDown size={16} className={styles.sectionChevron} />
+                    ) : (
+                      <ChevronRight size={16} className={styles.sectionChevron} />
+                    )}
+                    <span className={styles.sectionTitle}>Tareas completadas</span>
+                    <span className={styles.sectionCount}>{completedCount}</span>
+                  </div>
+                  {completedOpen && completedOccurrences.map(renderOccurrenceCard)}
+                  {completedOpen && renderTaskGroup(completedTasks)}
+                </>
+              )}
+            </div>
           )}
-        </div>
+
+          <Fab
+            position="right-bottom"
+            text="Nueva Tarea"
+            onClick={() => setIsSheetOpen(true)}
+            data-testid="task-create-fab"
+            className={styles.fixedFab}
+            style={{
+              bottom: 'calc(80px + env(safe-area-inset-bottom, 0px) + 16px)',
+              '--f7-fab-bg-color': navbarColor,
+              '--f7-fab-pressed-bg-color': navbarColor,
+              '--f7-fab-text-color': '#fff',
+              '--f7-glass-shadow-fab': '0 2px 8px rgba(0,0,0,0.28)',
+              '--f7-touch-ripple-color': 'rgba(255,255,255,0.25)',
+            }}
+          >
+            <Icon ios="f7:plus" md="material:add" />
+          </Fab>
+
+          <TaskFormSheet
+            opened={isSheetOpen}
+            notebookId={id}
+            notebookOwner={notebook.owner}
+            notebookMembers={notebook.users ?? []}
+            notebookTags={notebook.tags ?? []}
+            color={notebook.color}
+            onClose={() => setIsSheetOpen(false)}
+            onSuccess={() => setIsSheetOpen(false)}
+          />
+        </>
       )}
 
-      <Fab
-        position="right-bottom"
-        text="Nueva Tarea"
-        onClick={() => setIsSheetOpen(true)}
-        data-testid="task-create-fab"
-        style={{
-          '--f7-fab-bg-color': navbarColor,
-          '--f7-fab-pressed-bg-color': navbarColor,
-          '--f7-fab-text-color': '#fff',
-          '--f7-glass-shadow-fab': '0 2px 8px rgba(0,0,0,0.28)',
-          '--f7-touch-ripple-color': 'rgba(255,255,255,0.25)',
+      {activeTab === 'recurrent' && (
+        <RecurrentTasksTab
+          notebookId={id}
+          members={members}
+          notebookTags={notebookTags}
+          color={navbarColor}
+        />
+      )}
+
+      <NavigationBar
+        items={NAV_ITEMS}
+        activeId={activeTab}
+        onSelect={(nextTab) => {
+          if (nextTab === activeTab) return
+          setActiveTab(nextTab)
+          const query = nextTab === 'recurrent' ? `?activeTab=${RECURRENT_TAB_QUERY}` : ''
+          const url = `/notebooks/${id}/tasks${query}`
+          if (f7router?.updateCurrentUrl) f7router.updateCurrentUrl(url)
+          else navigate(url, { reloadCurrent: true, animate: false })
         }}
-      >
-        <Icon ios="f7:plus" md="material:add" />
-      </Fab>
-
-      <TaskFormSheet
-        opened={isSheetOpen}
-        notebookId={id}
-        notebookOwner={notebook.owner}
-        notebookMembers={notebook.users ?? []}
-        notebookTags={notebook.tags ?? []}
-        color={notebook.color}
-        onClose={() => setIsSheetOpen(false)}
-        onSuccess={() => setIsSheetOpen(false)}
+        fixed="bottom"
+        ariaLabel="Navegación de tareas"
+        style={{
+          '--nb-container': `color-mix(in srgb, ${navbarColor} 8%, var(--f7-page-bg-color))`,
+          '--nb-indicator': `color-mix(in srgb, ${navbarColor} 18%, transparent)`,
+          '--nb-on-secondary-container': navbarColor,
+        }}
       />
     </Page>
   )

@@ -49,17 +49,25 @@ export default function NotebookDetailPage({ f7route }) {
   }, [notesLoading, activeFilterCount, notes.length])
 
   // Fallback redirect for direct /notebooks/:id access (bookmarks, external links).
+  // Use window.location instead of f7route.path: f7route is frozen at mount and
+  // does not see query changes or a later navigation back to /tasks. If this
+  // page stays mounted and the effect re-runs, it must not redirect again.
   useEffect(() => {
     if (!notebook) return
-    const onTypedRoute = routePath.endsWith('/notes') || routePath.endsWith('/transactions') || routePath.endsWith('/tasks')
+    const currentPath = typeof window !== 'undefined' ? window.location.pathname : routePath
+    const onTypedRoute =
+      /\/(notes|transactions|tasks)(\/|$)/.test(currentPath) ||
+      routePath.endsWith('/notes') ||
+      routePath.endsWith('/transactions') ||
+      routePath.endsWith('/tasks')
     if (onTypedRoute) return
-    if (notebook.type === 'transactions') {
-      navigate(`/notebooks/${id}/transactions`)
-    } else if (notebook.type === 'tasks') {
-      navigate(`/notebooks/${id}/tasks`)
-    } else {
-      navigate(`/notebooks/${id}/notes`)
-    }
+
+    // Preserve any active tab query so returning from an edit page keeps it.
+    const query = typeof window !== 'undefined' ? window.location.search : ''
+    const suffix = notebook.type === 'transactions' ? 'transactions'
+      : notebook.type === 'tasks' ? 'tasks'
+        : 'notes'
+    navigate(`/notebooks/${id}/${suffix}${query}`, { reloadCurrent: true })
   }, [notebook, id, routePath])
 
   if (isPending && fetchStatus === 'paused') {

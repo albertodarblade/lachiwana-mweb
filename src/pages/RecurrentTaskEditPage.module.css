@@ -1,0 +1,29 @@
+.pageContent {
+  padding: 0;
+}
+
+.loadingBackdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 600;
+}
+
+.errorBlock {
+  padding-top: 48px;
+  text-align: center;
+}
+
+.errorText {
+  opacity: 0.6;
+  margin: 0;
+}
+
+.retryLink {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--f7-theme-color);
+  cursor: pointer;
+}

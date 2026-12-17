@@ -14,6 +14,7 @@ import CreateNoteEditorPage from './pages/CreateNoteEditorPage'
 import TransactionEditPage from './pages/TransactionEditPage'
 import NotebookTasksPage from './pages/NotebookTasksPage'
 import TaskEditPage from './pages/TaskEditPage'
+import RecurrentTaskEditPage from './pages/RecurrentTaskEditPage'
 import LoginPage from './pages/LoginPage'
 import AuthCallbackPage from './pages/AuthCallbackPage'
 import SettingsPage from './pages/SettingsPage'
@@ -128,6 +129,14 @@ function ProtectedChildTaskView(props) {
   )
 }
 
+function ProtectedRecurrentTaskEdit(props) {
+  return (
+    <ProtectedRoute>
+      <RecurrentTaskEditPage {...props} />
+    </ProtectedRoute>
+  )
+}
+
 const routes = [
   { path: '/login', component: LoginPage },
   { path: '/auth/callback', component: AuthCallbackPage },
@@ -145,6 +154,7 @@ const routes = [
   { path: '/notebooks/:id/transactions/questions', component: ProtectedTransactionQuestions },
   { path: '/notebooks/:id/transactions', component: ProtectedTransactions },
   { path: '/notebooks/:id/tasks', component: ProtectedTasks },
+  { path: '/notebooks/:notebookId/recurrent-tasks/:recurrentTaskId', component: ProtectedRecurrentTaskEdit },
   { path: '/notebooks/:notebookId/tasks/:taskId/childTask/:childTaskId', component: ProtectedChildTaskView },
   { path: '/notebooks/:notebookId/tasks/:taskId', component: ProtectedTaskEdit },
   { path: '/notebooks/:id', component: ProtectedDetail },

@@ -10,6 +10,7 @@ export default function NavigationBar({
   className = '',
   fixed = false, // true | 'bottom' to fix at bottom
   zIndex,
+  style,
 }) {
   const destinations = (items || []).slice(0, 5)
   const isFixedBottom = fixed === true || fixed === 'bottom'
@@ -24,7 +25,7 @@ export default function NavigationBar({
     <nav
       className={`${styles.bar} ${reserveSize === 'small' ? styles.reserveFabSpaceSmall : ''} ${reserveSize === 'large' ? styles.reserveFabSpaceLarge : ''} ${isFixedBottom ? styles.fixedBottom : ''} ${className}`.trim()}
       aria-label={ariaLabel}
-      style={zIndex != null ? { zIndex } : undefined}
+      style={{ ...(zIndex != null ? { zIndex } : {}), ...(style ?? {}) }}
     >
       <div className={styles.inner}>
         {destinations.map((item) => {
