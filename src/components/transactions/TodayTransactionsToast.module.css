@@ -49,6 +49,18 @@
   background: rgba(229, 57, 53, 0.14);
 }
 
+.sheetContent {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.transactionsList {
+  flex: 1;
+  min-height: 120px;
+  padding: 8px 0;
+}
+
 .summaryBar {
   display: flex;
   align-items: stretch;

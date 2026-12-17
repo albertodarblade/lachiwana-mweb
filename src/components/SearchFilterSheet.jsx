@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Search, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { Sheet, PageContent, Button } from 'framework7-react'
 import { LUCIDE_ICONS } from './IconSelector/lucideIcons'
@@ -69,12 +70,13 @@ export default function SearchFilterSheet({
 
   const hasCriteria = localContent.trim() !== '' || localTagIds.size > 0
 
-  return (
+  return createPortal(
     <Sheet
       top
       opened={opened}
       onSheetClosed={onClose}
       backdrop
+      containerEl={document.body}
       style={{ height: 'auto' }}
     >
       <PageContent className={styles.pageContent}>
@@ -152,6 +154,7 @@ export default function SearchFilterSheet({
           </Button>
         </div>
       </PageContent>
-    </Sheet>
+    </Sheet>,
+    document.body
   )
 }

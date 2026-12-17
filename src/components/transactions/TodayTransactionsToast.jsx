@@ -111,11 +111,18 @@ export default function TodayTransactionsToast({ notebooks = [], bottomOffset = 
         opened={opened}
         onSheetClosed={() => setOpened(false)}
         backdrop
+        closeByBackdropClick
         swipeToClose
         swipeHandler=".today-tx-swipe-handle"
         style={{ height: '85vh' }}
       >
-        <PageContent style={{ paddingBottom: 24 }}>
+        <PageContent
+          className={styles.sheetContent}
+          style={{ paddingBottom: 24 }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpened(false)
+          }}
+        >
           <div className="today-tx-swipe-handle" style={{ padding: '10px 0 6px', display: 'flex', justifyContent: 'center' }}>
             <div style={{ width: 36, height: 4, borderRadius: 2, background: 'rgba(0,0,0,0.2)' }} />
           </div>
@@ -135,7 +142,12 @@ export default function TodayTransactionsToast({ notebooks = [], bottomOffset = 
               <span className={`${styles.summaryValue} ${styles.incomeValue}`}>{formatAmount(totalIncome)}</span>
             </div>
           </div>
-          <div style={{ padding: '8px 0' }}>
+          <div
+            className={styles.transactionsList}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setOpened(false)
+            }}
+          >
             {todayTransactions.map((t) => (
               <TransactionCard
                 key={`${t.__notebookId}-${t.id}`}

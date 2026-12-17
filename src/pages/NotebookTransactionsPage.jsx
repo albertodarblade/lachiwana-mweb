@@ -300,8 +300,10 @@ const tabButtons = [
         reserveFabSpace={activeTab === 'movements' && !hasSearchCriteria ? 'small' : false}
         ariaLabel="Navegación de transacciones"
       />
+        </>
+      )}
 
-      <Tabs animated className={styles.tabsWrap}>
+      <Tabs animated className={styles.tabsWrap} style={hasSearchCriteria ? { display: 'none' } : undefined}>
         <Tab id="transactions-tab-movements" tabActive={activeTab === 'movements'} className={styles.tab}>
           <div className={styles.summaryBar} data-testid="transactions-total-movements">
             <div className={styles.summaryItem}>
@@ -400,8 +402,6 @@ const tabButtons = [
           />
         </Tab>
       </Tabs>
-        </>
-      )}
 
       {activeTab === 'movements' && !hasSearchCriteria && (
         <BloomRadialFabMenu
@@ -518,7 +518,9 @@ const tabButtons = [
         </PageContent>
       </Sheet>
 
-      <TodayTransactionsToast notebooks={notebook ? [notebook] : []} bottomOffset={hasSearchCriteria ? 16 : 80} />
+      {activeTab === 'movements' && !hasSearchCriteria && (
+        <TodayTransactionsToast notebooks={notebook ? [notebook] : []} bottomOffset={80} />
+      )}
     </Page>
   )
 }
