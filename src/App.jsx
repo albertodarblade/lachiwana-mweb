@@ -4,6 +4,7 @@ import OfflineBanner from './components/OfflineBanner'
 import UpdateBanner from './components/UpdateBanner'
 import { setOnUpdateReady } from './stores/swUpdateStore'
 import NotebooksPage from './pages/NotebooksPage'
+import SearchPage from './pages/SearchPage'
 import CreateNotebookPage from './pages/CreateNotebookPage'
 import NotebookDetailPage from './pages/NotebookDetailPage'
 import NotebookTransactionsPage from './pages/NotebookTransactionsPage'
@@ -29,6 +30,14 @@ function ProtectedHome(props) {
   return (
     <ProtectedRoute>
       <NotebooksPage {...props} />
+    </ProtectedRoute>
+  )
+}
+
+function ProtectedSearch(props) {
+  return (
+    <ProtectedRoute>
+      <SearchPage {...props} />
     </ProtectedRoute>
   )
 }
@@ -144,6 +153,7 @@ const routes = [
   { path: '/components/buttons/fab-menu', component: FabMenuPage },
   { path: '/components/navigation/navigation-bar', component: NavigationBarPage },
   { path: '/settings', component: ProtectedSettings },
+  { path: '/search', component: ProtectedSearch },
   { path: '/', component: ProtectedHome },
   { path: '/notebooks/create', component: ProtectedCreate },
   { path: '/notebooks/:id/edit', component: ProtectedEdit },

@@ -19,7 +19,7 @@ async function _silentRefresh() {
   return refreshToken()
 }
 
-async function _request(method, path, { body, isForm, isBlob } = {}) {
+async function _request(method, path, { body, isForm, isBlob, signal } = {}) {
   const headers = { ..._authHeaders() }
   let fetchBody
 
@@ -30,7 +30,7 @@ async function _request(method, path, { body, isForm, isBlob } = {}) {
     fetchBody = JSON.stringify(body)
   }
 
-  const response = await fetch(`${BASE_URL}${path}`, { method, headers, body: fetchBody })
+  const response = await fetch(`${BASE_URL}${path}`, { method, headers, body: fetchBody, signal })
 
   if (response.status === 401) {
     console.debug('[auth] 401 intercepted, refreshing token')
@@ -56,7 +56,7 @@ async function _request(method, path, { body, isForm, isBlob } = {}) {
     // Retry once with the new token
     const retryHeaders = { ..._authHeaders() }
     if (!isForm && body !== undefined) retryHeaders['Content-Type'] = 'application/json'
-    const retry = await fetch(`${BASE_URL}${path}`, { method, headers: retryHeaders, body: fetchBody })
+    const retry = await fetch(`${BASE_URL}${path}`, { method, headers: retryHeaders, body: fetchBody, signal })
     if (retry.status === 401) {
       _handleAuthFailure()
       throw new Error('Session expired')
@@ -71,7 +71,7 @@ async function _request(method, path, { body, isForm, isBlob } = {}) {
   return isBlob ? response.blob() : response.json()
 }
 
-export const get = (path) => _request('GET', path)
+export const get = (path, options) => _request('GET', path, options)
 export const post = (path, body) => _request('POST', path, { body })
 export const patch = (path, body) => _request('PATCH', path, { body })
 export const del = (path) => _request('DELETE', path, { body: undefined })

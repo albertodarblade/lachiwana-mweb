@@ -19,6 +19,20 @@
   letter-spacing: -0.3px;
 }
 
+.navbarActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.searchWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--f7-navbar-text-color, #333);
+}
+
 .avatarWrapper {
   display: flex;
   align-items: center;

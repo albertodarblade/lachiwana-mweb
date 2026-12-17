@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { CircleUser } from 'lucide-react'
+import { CircleUser, Search } from 'lucide-react'
 import { Page, Navbar, Block, Preloader, Fab, Icon } from 'framework7-react'
 import { useNotebooks } from '../hooks/useNotebooks'
 import { getSession } from '../stores/authStore'
@@ -68,8 +68,13 @@ export default function NotebooksPage() {
           </svg>
           <span className={styles.brandName}>Lachiwana</span>
         </div>
-        <div className={styles.avatarWrapper} onClick={() => navigate('/settings')} data-testid="navbar-avatar">
-          <UserAvatar />
+        <div className={styles.navbarActions}>
+          <div className={styles.searchWrapper} onClick={() => navigate('/search')} data-testid="navbar-search">
+            <Search size={22} />
+          </div>
+          <div className={styles.avatarWrapper} onClick={() => navigate('/settings')} data-testid="navbar-avatar">
+            <UserAvatar />
+          </div>
         </div>
       </Navbar>
 
