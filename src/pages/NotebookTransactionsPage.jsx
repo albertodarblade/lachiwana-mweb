@@ -22,6 +22,7 @@ import TransactionChat from '../components/ai/TransactionChat'
 import TagsPopup from '../components/notebooks/TagsPopup'
 import BloomRadialFabMenu from '../components/lab/BloomRadialFabMenu/BloomRadialFabMenu'
 import NavigationBar from '../components/lab/NavigationBar/NavigationBar'
+import TodayTransactionsToast from '../components/transactions/TodayTransactionsToast'
 import { navigate, navigateBack } from '../utils/f7navigate'
 import styles from './NotebookTransactionsPage.module.css'
 
@@ -517,6 +518,7 @@ const tabButtons = [
         </PageContent>
       </Sheet>
 
+      <TodayTransactionsToast notebooks={notebook ? [notebook] : []} bottomOffset={hasSearchCriteria ? 16 : 80} />
     </Page>
   )
 }
